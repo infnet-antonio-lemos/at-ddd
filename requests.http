@@ -1,0 +1,82 @@
+### Music Stream — exemplos de requisição (REST Client / IntelliJ HTTP Client)
+### Substitua {{subscriberId}} pelo id retornado em "Criar conta".
+@host = http://localhost:8080
+
+############################################################
+# OPERACAO: Criacao de conta
+############################################################
+POST {{host}}/accounts
+Content-Type: application/json
+
+{ "holderName": "Ana Silva" }
+
+### Registrar cartao (numero valido por Luhn; nasce INATIVO)
+POST {{host}}/accounts/{{subscriberId}}/credit-card
+Content-Type: application/json
+
+{ "number": "4111111111111111", "cardHolderName": "ANA SILVA" }
+
+### Ativar cartao
+PUT {{host}}/accounts/{{subscriberId}}/credit-card/activation
+
+############################################################
+# OPERACAO: Autorizacao de transacao + regras antifraude
+############################################################
+
+### Transacao aprovada (cartao ativo e valido)
+POST {{host}}/transactions
+Content-Type: application/json
+
+{ "subscriberId": "{{subscriberId}}", "amount": 9.90, "merchant": "Loja A" }
+
+### VIOLACAO cartao-nao-ativo / cartao-invalido (conta sem cartao ativo)
+POST {{host}}/transactions
+Content-Type: application/json
+
+{ "subscriberId": "{{subscriberId}}", "amount": 9.90, "merchant": "Loja A" }
+
+### VIOLACAO transacao-duplicada (rode 3x: mesmo valor + comerciante em 2 min)
+POST {{host}}/transactions
+Content-Type: application/json
+
+{ "subscriberId": "{{subscriberId}}", "amount": 7.00, "merchant": "Padaria" }
+
+### VIOLACAO alta-frequencia-pequeno-intervalo (rode 4x com valores/comerciantes distintos)
+POST {{host}}/transactions
+Content-Type: application/json
+
+{ "subscriberId": "{{subscriberId}}", "amount": 1.00, "merchant": "M1" }
+
+############################################################
+# OPERACAO: Assinatura (Partnership: dispara cobranca antifraude)
+############################################################
+
+### 1o plano -> ATIVADA  | 2o plano -> RECUSADA (plano-ativo-duplicado)
+POST {{host}}/subscriptions
+Content-Type: application/json
+
+{ "subscriberId": "{{subscriberId}}", "plan": "PREMIUM" }
+
+############################################################
+# OPERACAO: Favoritar Musicas
+############################################################
+POST {{host}}/favorites
+Content-Type: application/json
+
+{ "subscriberId": "{{subscriberId}}", "songId": "s1", "title": "Imagine" }
+
+############################################################
+# OPERACAO: Playlist
+############################################################
+
+### Criar playlist (retorna id)
+POST {{host}}/playlists
+Content-Type: application/json
+
+{ "subscriberId": "{{subscriberId}}", "name": "Rock Classics" }
+
+### Adicionar musica a playlist (substitua o {id})
+POST {{host}}/playlists/1/songs
+Content-Type: application/json
+
+{ "songId": "s2", "title": "Bohemian Rhapsody" }
